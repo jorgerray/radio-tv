@@ -3400,6 +3400,9 @@ badges: badges,
     // y se fusiona con un canal del catálogo: Sky News es británica aunque
     // iptv-org la liste también como irlandesa.
     var countryOverride = Object.create(null);
+    // Nombres que aporta la lista propia: sirven para no dejar duplicados del
+    // catálogo (Sky News aparece en iptv-org como irlandesa y británica).
+    var ownNames = Object.create(null);
     var catByKey = Object.create(null);
     Object.keys(catMap).forEach(function (id) {
       catByKey[id.toLowerCase()] = id;
@@ -3435,6 +3438,7 @@ badges: badges,
         if (ADULT_GROUP_RE.test(e.group)) { return; }
 
         var ownIds = !!res.src.ignoreTvgId;
+        if (ownIds && e.name) { ownNames[nameKey(e.name)] = true; }
         var cid = ownIds ? '' : e.tvgId.replace(/@.*$/, '');
         if (cid && skip[cid]) { return; }
         var idCountry = ownIds ? null : /\.([a-z]{2})(?:@|$)/i.exec(e.tvgId);
@@ -3476,7 +3480,8 @@ badges: badges,
         var already = streamMap[target].some(function (s) { return s.url === e.url; });
         if (already) { return; }
         newLinks++;
-        streamMap[target].push({ url: e.url, quality: e.quality, labels: e.labels, referrer: '', user_agent: '' });
+        streamMap[target].push({ url: e.url, quality: e.quality, labels: e.labels,
+          referrer: '', user_agent: '', own: ownIds ? 1 : 0 });
       });
     });
 
@@ -3497,7 +3502,7 @@ badges: badges,
     var failed = loaded.filter(function (r) { return !r.ok && !r.src.optional; })
       .map(function (r) { return r.src.label; });
     if (failed.length) { parts.push('Sin respuesta: ' + failed.join(', ') + '.'); }
-    return { channels: created, note: parts.join(' '), countryOverride: countryOverride };
+    return { channels: created, note: parts.join(' '), countryOverride: countryOverride, ownNames: ownNames };
   }
 
   /* ------------------------------------------------------------------ *
@@ -3750,6 +3755,8 @@ badges: badges,
       var picked = pickTvStreams(opts);
       var best = picked.streams[0] || null;
       var needsFallbackNote = !picked.streams.length;
+      // ¿Alguno de sus enlaces viene de la lista propia?
+      var hasOwn = opts.some(function (o) { return o.own; });
 
       var badges = [];
       if (needsFallbackNote) { badges.push({ text: 'No apto para navegador', kind: 'warn' }); }
@@ -3789,12 +3796,31 @@ badges: badges,
         search: (ch.name || '').toLowerCase() + ' ' +
           (Array.isArray(ch.alt_names) ? ch.alt_names.join(' ').toLowerCase() : '') + ' ' +
           String(ch.group || '').toLowerCase(),
-        unplayable: needsFallbackNote
+        unplayable: needsFallbackNote,
+        own: hasOwn
       });
       return acc;
     }, []);
 
-    built.sort(function (a, b) { return collator.compare(a.name, b.name); });
+    // Un canal propio puede estar dos veces en el catálogo (Sky News IE y UK):
+    // se queda el que tiene enlace propio, que además trae el país correcto.
+    var ownNames = extra.ownNames || Object.create(null);
+    var keeper = Object.create(null);
+    built.forEach(function (c) {
+      var k = nameKey(c.name);
+      if (!ownNames[k]) { return; }
+      if (!keeper[k] || (!keeper[k].own && c.own)) { keeper[k] = c; }
+    });
+    built = built.filter(function (c) {
+      var k = nameKey(c.name);
+      return !ownNames[k] || keeper[k] === c;
+    });
+
+    // Los de la lista propia, primero: si no, quedan enterrados entre miles.
+    built.sort(function (a, b) {
+      if (!!a.own !== !!b.own) { return a.own ? -1 : 1; }
+      return collator.compare(a.name, b.name);
+    });
     if (gen !== state.tvGen) { return; }
 
     tv.note = [cacheNote, extra.note].filter(Boolean).join(' ');
