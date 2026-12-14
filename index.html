@@ -913,13 +913,15 @@ body.viz-on .player-inner { padding-top: 20px; }
   body { font-size: 106.25%; }   /* ~17px sobre la base del sistema */
   .meta { font-size: .86rem; line-height: 1.15; }
   .badges { margin-top: 9px; }   /* compensa el texto más grande: 148 px */
-  /* Cuatro botones en el reproductor: con seis, el nombre se quedaba en 40 px. */
+  /* Cuatro botones en el reproductor: con más, el nombre se quedaba en 40 px.
+     Detener y Temporizador pasan al menú ⋯. */
   #stop-btn { display: none !important; }
+  #sleep-btn { display: none !important; }
   /* La fila de orden se parte en dos líneas antes que recortar "Cerca de X". */
   .sort-tabs { flex-wrap: wrap; }
-  /* Sin carátula en el reproductor móvil: son 48 px más para el nombre y la
-     canción, que es lo que se lee. */
-  .player .art { display: none; }
+  /* La carátula se oculta solo cuando suena radio: en TV es donde va el vídeo
+     y ocultarla lo dejaba sin imagen (se oía pero no se veía). */
+  .player .art.audio-only { display: none; }
   .player-inner { grid-template-columns: minmax(0, 1fr) auto; }
   /* Una línea por dato: el reproductor no debe crecer a tres renglones. */
   .now-sub, .now-playing {
@@ -1078,15 +1080,22 @@ body.viz-on .player-inner { padding-top: 20px; }
 .resume-x { width: 34px; height: 34px; flex: 0 0 auto; }
 
 /* Botón "Probar" de la tarjeta: informa sin salir de la lista. */
-.btn.probe { flex: 0 1 auto; }
+.btn.probe { flex: 0 0 44px; width: 44px; padding: 0; display: grid; place-items: center; }
+.btn.probe svg { width: 20px; height: 20px; }
+.btn.probe.is-busy svg { animation: probe-spin 1s linear infinite; }
+@keyframes probe-spin { to { transform: rotate(360deg); } }
+/* El play se queda con el ancho: es la acción principal de la tarjeta. */
+.actions .play { flex: 1 1 auto; min-width: 0; }
+.near-chip { align-self: end; margin-top: 6px; width: 100%; justify-content: center; }
+.near-chip[hidden] { display: none; }
+.near-chip.is-active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .btn.probe.is-ok { color: var(--ok); border-color: var(--ok); }
 .btn.probe.is-bad { color: var(--danger); border-color: var(--danger); }
 
 /* ---------- Herramientas de favoritos ---------- */
 .fav-tools {
   display: flex; flex-wrap: wrap; gap: 8px;
-  margin: 22px 0 0; padding-top: 14px;
-  border-top: 1px solid var(--line);
+  margin: 0 0 14px;
 }
 .fav-tools .btn { flex: 0 1 auto; }
 
@@ -1201,10 +1210,10 @@ body[data-tab="fav"] .status {
    texto se cortaba; a dos caben. El tercero ocupa la fila entera. */
 @media (max-width: 959px) {
   .quick-actions {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
   }
-  .quick-btn { height: 44px; font-size: .92rem; gap: 7px; padding: 0 10px; }
-  .quick-btn svg { width: 18px; height: 18px; flex: 0 0 auto; }
+  .quick-btn { height: 44px; font-size: .84rem; gap: 5px; padding: 0 6px; }
+  .quick-btn svg { width: 17px; height: 17px; flex: 0 0 auto; }
   /* Enlaces del pie (TDTChannels y “Actualizar catálogo TV”). */
   .sources { font-size: .92rem; gap: 8px 16px; }
   .sources a { font-size: .92rem; }
@@ -1398,6 +1407,45 @@ body.list-mode .actions .btn.probe { display: none; }
 }
 .stream-quality[hidden] { display: none; }
 
+/* ---------- Herramientas del reproductor (F14, F15, F17) ---------- */
+.tools-menu {
+  position: fixed; right: 12px; bottom: calc(var(--player-h) + 10px + env(safe-area-inset-bottom));
+  z-index: 60; min-width: 210px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: var(--shadow-md);
+}
+.tools-menu[hidden] { display: none; }
+.tools-item {
+  display: block; width: 100%; text-align: left;
+  padding: 11px 12px; min-height: 44px;
+  background: transparent; border: 0; border-radius: 10px;
+  color: var(--text); font: inherit; font-size: .95rem; cursor: pointer;
+}
+.tools-item:hover, .tools-item:focus-visible { background: var(--surface-2); }
+.tools-item.is-recording { color: var(--danger); font-weight: 700; }
+.alarm {
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
+  padding: 16px; background: rgba(8, 10, 16, .55);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.alarm[hidden] { display: none; }
+.alarm-card {
+  width: min(100%, 380px); padding: 18px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; box-shadow: var(--shadow-md);
+}
+.alarm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.alarm-head h2, .alarm-head h3 { margin: 0; font-size: 1.1rem; }
+.alarm-sub { margin: 6px 0 12px; color: var(--text-2); font-size: .88rem; line-height: 1.35; }
+.alarm-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.alarm-field span { font-weight: 650; }
+.alarm-field input {
+  font: inherit; font-size: 1.3rem; padding: 8px 12px; min-height: 44px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text);
+}
+.alarm-note { margin: 10px 0 0; min-height: 1.2em; color: var(--text-2); font-size: .84rem; }
+.alarm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
 /* ---------- N11 · Alto contraste (prefers-contrast: more) ----------
    No es un tema nuevo: se refuerzan los textos secundarios, los bordes y los
    estados, que es donde falla el contraste en los dos temas. */
@@ -1581,6 +1629,7 @@ body.list-mode .actions .btn.probe { display: none; }
                 <option value="">Todos los países</option>
               </select>
             </span>
+            <button class="chip near-chip" id="near-chip" type="button" aria-pressed="false">En España</button>
           </label>
           <label class="field">
             <span class="field-label">Idioma</span>
@@ -1687,10 +1736,15 @@ body.list-mode .actions .btn.probe { display: none; }
             <button class="sort-tab is-active" type="button" data-sort="all" aria-pressed="true">Todo</button>
             <button class="sort-tab" type="button" data-sort="popular" aria-pressed="false">Popular</button>
             <button class="sort-tab" type="button" data-sort="trending" aria-pressed="false">Tendencias</button>
-            <button class="sort-tab" type="button" data-sort="near" aria-pressed="false">Cerca</button>
           </div>
         </div>
         <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="fav-tools" id="fav-tools" hidden>
+        <button class="btn" id="fav-export" type="button">Exportar favoritos</button>
+        <button class="btn" id="fav-import" type="button">Importar favoritos</button>
+        <input type="file" id="fav-file" accept="application/json,.json" hidden>
       </div>
 
       <div class="resume" id="resume" hidden>
@@ -1718,13 +1772,34 @@ body.list-mode .actions .btn.probe { display: none; }
         <button class="link-btn refresh-tv" type="button">Actualizar catálogo TV</button>
       </footer>
 
-      <div class="fav-tools" id="fav-tools" hidden>
-        <button class="btn" id="fav-export" type="button">Exportar favoritos</button>
-        <button class="btn" id="fav-import" type="button">Importar favoritos</button>
-        <input type="file" id="fav-file" accept="application/json,.json" hidden>
-      </div>
     </div>
   </main>
+</div>
+
+<div class="tools-menu" id="tools-menu" hidden role="menu" aria-label="Herramientas">
+  <button class="tools-item" id="cast-btn" type="button" role="menuitem">Enviar a Chromecast</button>
+  <button class="tools-item" id="airplay-btn" type="button" role="menuitem">Enviar por AirPlay</button>
+  <button class="tools-item" id="record-btn" type="button" role="menuitem">Grabar lo que suena</button>
+  <button class="tools-item" id="alarm-btn" type="button" role="menuitem">Despertador</button>
+  <button class="tools-item" id="sleep-item" type="button" role="menuitem">Temporizador</button>
+</div>
+
+<div class="alarm" id="alarm" hidden role="dialog" aria-modal="true" aria-labelledby="alarm-title">
+  <div class="alarm-card">
+    <div class="alarm-head">
+      <h2 id="alarm-title">Despertador</h2>
+      <button class="icon-btn" id="alarm-close" type="button" aria-label="Cerrar despertador">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <p class="alarm-sub">Suena la emisora que estés escuchando. Con la pestaña cerrada no puede sonar.</p>
+    <label class="alarm-field"><span>Hora</span><input type="time" id="alarm-time" step="60"></label>
+    <p class="alarm-note" id="alarm-note" aria-live="polite"></p>
+    <div class="alarm-actions">
+      <button class="btn" id="alarm-cancel" type="button">Quitar</button>
+      <button class="btn primary" id="alarm-set" type="button">Programar</button>
+    </div>
+  </div>
 </div>
 
 <div class="float-tools" id="float-tools">
@@ -1773,7 +1848,7 @@ body.list-mode .actions .btn.probe { display: none; }
     <div class="art" id="screen">
       <img id="art-img" alt="" hidden>
       <span class="art-icon" id="screen-icon" aria-hidden="true">♪</span>
-      <video id="video" playsinline webkit-playsinline hidden></video>
+      <video id="video" playsinline webkit-playsinline x-webkit-airplay="allow" hidden></video>
       <!-- YouTube en directo: va en iframe (sin CORS y sin códecs que resolver).
            El ecualizador no puede actuar aquí: el audio es de otro origen. -->
       <div class="yt" id="yt-wrap" hidden>
@@ -1839,7 +1914,9 @@ body.list-mode .actions .btn.probe { display: none; }
     <button type="button" data-min="90" role="menuitem">1 h 30 min</button>
   </div>
 </div>
-<audio id="audio" preload="none"></audio>
+<button class="icon-btn" id="tools-btn" type="button" aria-label="Más herramientas" aria-expanded="false" aria-controls="tools-menu" title="Más herramientas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/></svg>
+      </button><audio id="audio" preload="none"></audio>
 
 <!-- Modo conducción: pantalla mínima con botones enormes. -->
 <div class="drive" id="drive" hidden role="dialog" aria-modal="true" aria-label="Modo conducción">
@@ -1945,10 +2022,30 @@ window.RTV_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAAC
   } catch (e) { /* sin manifiesto: la web funciona igual */ }
 })();
 </script>
-<script>
-/* Lista local opcional (formato M3U). */
-window.TV_RADIO = '';
-</script>
+<script>window.TV_RADIO = `
+#EXTM3U
+# --- pega tu lista aquí (formato: #EXTINF:-1 ...,Nombre + línea con la URL) ---
+# Cazé TV (Brasil, deportes). Enlace HLS tomado de cxtvenvivo.com el 2026-12-07;
+# el tvg-id es el de iptv-org para que el comprobador lo reconozca.
+#EXTINF:-1 tvg-id="CazeTV.br" tvg-country="BR" group-title="Deportes",Cazé TV
+https://amg01391-amg01391c10-tcl-br-9630.playouts.now.amagi.tv/playlist.m3u8
+# Cazé TV por YouTube: si el HLS falla (geo), la app prueba este.
+#EXTINF:-1 tvg-id="CazeTV.br" tvg-country="BR" group-title="Deportes",Cazé TV
+https://www.youtube.com/embed/live_stream?channel=UCZiYbVptd3PVPf4f6eR6UaQ
+# --- Canales oficiales que emiten en directo por YouTube (24 h) ---
+#EXTINF:-1 tvg-id="youtube:dwes" tvg-country="DE" group-title="Noticias",DW Español
+https://www.youtube.com/embed/live_stream?channel=UCT4Jg8h03dD0iN3Pb5L0PMA
+#EXTINF:-1 tvg-id="youtube:euronewses" tvg-country="ES" group-title="Noticias",Euronews Español
+https://www.youtube.com/embed/live_stream?channel=UCyoGb3SMlTlB8CLGVH4c8Rw
+#EXTINF:-1 tvg-id="youtube:aljazeera" tvg-country="QA" group-title="Noticias",Al Jazeera English
+https://www.youtube.com/embed/live_stream?channel=UCNye-wNBqNL5ZzHSJj3l8Bg
+#EXTINF:-1 tvg-id="youtube:skynews" tvg-country="GB" group-title="Noticias",Sky News
+https://www.youtube.com/embed/live_stream?channel=UCoMdktPbSTixAyNGwb-UYkQ
+#EXTINF:-1 tvg-id="youtube:bloomberg" tvg-country="US" group-title="Economía",Bloomberg TV
+https://www.youtube.com/embed/live_stream?channel=UCdK2BueKxC9VxXh7e1Ne4oQ
+#EXTINF:-1 tvg-id="youtube:nasa" tvg-country="US" group-title="Ciencia",NASA TV
+https://www.youtube.com/embed/live_stream?channel=UCLA_DiR1FfKNvjuUpBHmylQ
+`;</script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   'use strict';
@@ -2159,6 +2256,20 @@ document.addEventListener('DOMContentLoaded', function () {
     tagRadio: el('tag-radio'),
     qualityRadio: el('quality-radio'),
     sortTabs: el('sort-tabs'),
+    nearChip: el('near-chip'),
+    toolsBtn: el('tools-btn'),
+    toolsMenu: el('tools-menu'),
+    castBtn: el('cast-btn'),
+    airplayBtn: el('airplay-btn'),
+    recordBtn: el('record-btn'),
+    alarmBtn: el('alarm-btn'),
+    sleepItem: el('sleep-item'),
+    alarm: el('alarm'),
+    alarmTime: el('alarm-time'),
+    alarmNote: el('alarm-note'),
+    alarmSet: el('alarm-set'),
+    alarmCancel: el('alarm-cancel'),
+    alarmClose: el('alarm-close'),
     surpriseBtn: el('surprise-btn'),
     historyBtn: el('history-btn'),
     historyPanel: el('history-panel'),
@@ -2268,7 +2379,7 @@ document.addEventListener('DOMContentLoaded', function () {
     favRefresh: { running: null, last: 0 },
     current: null,
     playbackFailed: false,
-    bigVideo: true,
+    bigVideo: false,   // el vídeo arranca pequeño; se amplía a mano
     hls: null,
     dash: null,
     dashLoader: null,
@@ -2295,6 +2406,7 @@ document.addEventListener('DOMContentLoaded', function () {
     collection: '',        // N3: id de la colección activa
     quality: '',           // N9: resolución/bitrate reales
     queue: [],             // N8: lista visible en el momento de reproducir
+    audioSession: '',      // iOS: 'playback' para que el audio siga al bloquear
     favoritesMem: [],       // respaldo en memoria si localStorage está bloqueado
     userStateAsked: false,
     tvDb: null
@@ -4710,7 +4822,7 @@ Object.keys(usedCats).sort(function (a, b) {
       tag: 'classical', query: { tag: 'classical' } },
     { id: 'jazz', label: 'Jazz', desc: 'Jazz y blues',
       tag: 'jazz', query: { tag: 'jazz' } },
-    { id: 'public-eu', label: 'Radio pública europea', desc: 'Servicios públicos',
+    { id: 'public-eu', label: 'Pública europea', desc: 'Servicios públicos',
       tag: 'public', query: { tag: 'public', countries: ['ES','FR','DE','IT','PT','GB','IE','NL','BE','AT','CH','SE','NO','DK','FI','PL','CZ','GR','RO','HU'] } },
     { id: 'es-abroad', label: 'Español fuera', desc: 'Radio en español de América',
       query: { language: 'spanish', excludeCountry: 'ES',
@@ -4728,9 +4840,7 @@ Object.keys(usedCats).sort(function (a, b) {
       b.setAttribute('aria-pressed', state.collection === c.id ? 'true' : 'false');
       var strong = document.createElement('strong');
       strong.textContent = c.label;
-      var small = document.createElement('small');
-      small.textContent = c.desc;
-      b.append(strong, small);
+      b.append(strong);   // sin subtitulo: la tarjeta queda en una linea
       b.addEventListener('click', function () {
         applyCollection(state.collection === c.id ? '' : c.id);
       });
@@ -4792,6 +4902,422 @@ Object.keys(usedCats).sort(function (a, b) {
       dom.viewToggle.title = label;
     }
     try { localStorage.setItem(VIEW_KEY, state.view); } catch (e) { /* bloqueado */ }
+  }
+
+  /* ---------- CORS aprendido: dónde funciona el ecualizador ----------
+     El navegador solo entrega las muestras a Web Audio si la emisora manda
+     Access-Control-Allow-Origin. Eso no está en ningún catálogo: se comprueba
+     al reproducir y se recuerda por host, para acertar la próxima vez. */
+  var CORS_KEY = 'dial.cors.v1';
+  var corsMap = null;
+
+  function corsHost(url) {
+    try { return new URL(url, location.href).host.toLowerCase(); } catch (e) { return ''; }
+  }
+  function loadCorsMap() {
+    if (corsMap) { return corsMap; }
+    try { corsMap = JSON.parse(localStorage.getItem(CORS_KEY) || '{}') || {}; }
+    catch (e) { corsMap = {}; }
+    return corsMap;
+  }
+  function corsKnown(url) {
+    var h = corsHost(url);
+    var e = h && loadCorsMap()[h];
+    if (!e || typeof e.ok !== 'boolean') { return null; }
+    return e.ok;
+  }
+  function corsRemember(url, ok) {
+    var h = corsHost(url);
+    if (!h) { return; }
+    var m = loadCorsMap();
+    m[h] = { ok: !!ok, t: Date.now() };
+    try { localStorage.setItem(CORS_KEY, JSON.stringify(m)); } catch (e) { /* bloqueado */ }
+  }
+
+  // Prueba real: con mode:'cors' la promesa solo se resuelve si el servidor
+  // autoriza el origen. Se corta en cuanto llegan las cabeceras.
+  function probeCors(url) {
+    return new Promise(function (resolve) {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); resolve(false); }, 6000);
+      fetch(url, { mode: 'cors', cache: 'no-store', signal: ctrl.signal })
+        .then(function (r) {
+          clearTimeout(timer);
+          resolve(true);
+          try { ctrl.abort(); } catch (e) { /* noop */ }
+          return r;
+        })
+        .catch(function () { clearTimeout(timer); resolve(false); });
+    });
+  }
+
+  /* ---------- Menú de herramientas del reproductor ---------- */
+  function closeTools() {
+    if (!dom.toolsMenu) { return; }
+    dom.toolsMenu.hidden = true;
+    if (dom.toolsBtn) { dom.toolsBtn.setAttribute('aria-expanded', 'false'); }
+  }
+  if (dom.toolsBtn) {
+    dom.toolsBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var open = dom.toolsMenu.hidden;
+      dom.toolsMenu.hidden = !open;
+      dom.toolsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function (ev) {
+      if (dom.toolsMenu && !dom.toolsMenu.hidden && !dom.toolsMenu.contains(ev.target)) { closeTools(); }
+    });
+  }
+  if (dom.sleepItem) {
+    dom.sleepItem.addEventListener('click', function () {
+      closeTools();
+      if (dom.sleepBtn) { dom.sleepBtn.click(); }
+    });
+  }
+
+  /* ---------- F17 · Grabar lo que suena ---------- */
+  var rec = { mr: null, dest: null, chunks: [], started: 0, timer: null };
+
+  function recLabel() {
+    if (!dom.recordBtn) { return; }
+    if (rec.mr && rec.mr.state === 'recording') {
+      var seg = Math.floor((Date.now() - rec.started) / 1000);
+      dom.recordBtn.textContent = 'Detener grabación · ' + Math.floor(seg / 60) + ':' + ('0' + (seg % 60)).slice(-2);
+      dom.recordBtn.classList.add('is-recording');
+    } else {
+      dom.recordBtn.textContent = 'Grabar lo que suena';
+      dom.recordBtn.classList.remove('is-recording');
+    }
+  }
+
+  function stopRecording() {
+    if (rec.mr && rec.mr.state !== 'inactive') { rec.mr.stop(); }
+    if (rec.timer) { clearInterval(rec.timer); rec.timer = null; }
+  }
+
+  async function startRecording() {
+    var media = activeMedia();
+    if (!state.current || !media || !media.currentSrc) { toast('Reproduce algo antes de grabar.'); return; }
+    if (media.crossOrigin !== 'anonymous') {
+      // Sin crossOrigin el navegador no entrega el audio. Se prueba: si la
+      // emisora lo permite, se recarga y se empieza a grabar.
+      var cur0 = media.currentSrc || media.src || '';
+      probeCors(cur0).then(function (ok) {
+        corsRemember(cur0, ok);
+        if (!ok) {
+          toast('Esta emisora no permite grabar: su servidor no autoriza el acceso al audio.', 4200);
+          return;
+        }
+        rec.pending = true;
+        play(state.current);
+      });
+      return;
+    }
+    // Aviso legal una sola vez por sesión, sin diálogo que bloquee.
+    if (!state.recWarned) {
+      state.recWarned = true;
+      toast('Grabación para uso personal: no la difundas sin permiso de la emisora.', 4600);
+    }
+    try {
+      // Preferible capturar el propio elemento: no toca el grafo del
+      // ecualizador y funciona igual con o sin él activo.
+      var stream = null;
+      if (typeof media.captureStream === 'function') { stream = media.captureStream(); }
+      else if (typeof media.mozCaptureStream === 'function') { stream = media.mozCaptureStream(); }
+      if (!stream) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!eq.ctx) { eq.ctx = new Ctx(); }
+        if (eq.ctx.state === 'suspended') { await eq.ctx.resume(); }
+        if (!eq.byMedia.has(media)) {
+          var srcNode = eq.ctx.createMediaElementSource(media);
+          srcNode.connect(eq.ctx.destination);
+          eq.byMedia.set(media, srcNode);
+        }
+        rec.dest = eq.ctx.createMediaStreamDestination();
+        eq.byMedia.get(media).connect(rec.dest);
+        stream = rec.dest.stream;
+      }
+      var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+      var mime = types.filter(function (m) {
+        return window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m);
+      })[0] || '';
+      rec.chunks = [];
+      rec.mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      rec.mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) { rec.chunks.push(ev.data); } };
+      rec.mr.onstop = function () {
+        try { if (rec.dest) { eq.byMedia.get(media).disconnect(rec.dest); } } catch (e) { /* noop */ }
+        var blob = new Blob(rec.chunks, { type: mime || 'audio/webm' });
+        var ext = /mp4/.test(mime) ? 'm4a' : 'webm';
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'radio-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        rec.mr = null;
+        recLabel();
+        toast('Grabación guardada.', 3000);
+      };
+      rec.mr.start(1000);
+      rec.started = Date.now();
+      rec.timer = setInterval(recLabel, 1000);
+      recLabel();
+      toast('Grabando…', 2200);
+    } catch (e) {
+      rec.mr = null;
+      toast('No se pudo grabar en este navegador.', 3600);
+    }
+  }
+
+  if (dom.recordBtn) {
+    dom.recordBtn.addEventListener('click', function () {
+      closeTools();
+      if (rec.mr && rec.mr.state === 'recording') { stopRecording(); } else { startRecording(); }
+    });
+  }
+
+  /* ---------- AirPlay ----------
+     No hay SDK web: lo que existe es el boton del propio reproductor de
+     Safari. En macOS se puede abrir el selector con
+     webkitShowPlaybackTargetPicker (si el navegador aún lo expone); en iOS no
+     hay API publica, asi que se explica. Solo sirve para video: el audio de
+     radio va por el centro de control del sistema. */
+  function airplaySupported() {
+    var v = dom.video;
+    if (!v) { return false; }
+    return typeof v.webkitShowPlaybackTargetPicker === 'function' ||
+      ('WebKitPlaybackTargetAvailabilityEvent' in window);
+  }
+
+  function airplayCurrent() {
+    var v = dom.video;
+    if (!state.current || state.current.kind !== 'tv') {
+      toast('AirPlay es para el vídeo de los canales de TV: pon uno primero.', 4200);
+      return;
+    }
+    if (!v || v.hidden || !v.currentSrc) {
+      toast('Este canal no tiene vídeo que enviar por AirPlay: los HLS de hls.js no pueden salir a un Apple TV.', 5400);
+      return;
+    }
+    if (typeof v.webkitShowPlaybackTargetPicker === 'function') {
+      try { v.webkitShowPlaybackTargetPicker(); toast('Elige el dispositivo de AirPlay.', 3200); return; }
+      catch (e) { /* cae al aviso */ }
+    }
+    toast('En iPhone y iPad, usa el botón de AirPlay del reproductor de vídeo.', 5600);
+  }
+
+  /* ---------- F14 · Chromecast ----------
+     CC1AD845 es el receptor por defecto de Google (Default Media Receiver):
+     no hay que registrar nada y vale para audio y vídeo, sin controles
+     propios. Si algún día quieres una interfaz a medida, se registra en la
+     consola de Cast y se cambia solo este ID. */
+  var CAST_APP_ID = 'CC1AD845';
+
+  // El receptor descarga la URL por su cuenta: hay que darle el MIME correcto.
+  function castMime(url, kind) {
+    var u = String(url || '').split('?')[0].toLowerCase();
+    if (/\.m3u8$/.test(u)) { return 'application/x-mpegURL'; }
+    if (/\.mpd$/.test(u)) { return 'application/dash+xml'; }
+    if (kind === 'tv' || /\.(mp4|m4v|webm)$/.test(u)) { return 'video/mp4'; }
+    if (/\.aac$/.test(u)) { return 'audio/aac'; }
+    if (/\.ogg$/.test(u)) { return 'audio/ogg'; }
+    return 'audio/mpeg';
+  }
+  var castReady = null;
+
+  function loadCastSdk() {
+    if (castReady) { return castReady; }
+    castReady = new Promise(function (resolve) {
+      if (window.cast && window.cast.framework) { resolve(true); return; }
+      window.__onGCastApiAvailable = function (ok) { resolve(!!ok); };
+      var sc = document.createElement('script');
+      sc.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+      sc.onerror = function () { resolve(false); };
+      document.head.appendChild(sc);
+      setTimeout(function () { resolve(!!(window.cast && window.cast.framework)); }, 8000);
+    });
+    return castReady;
+  }
+
+  async function castCurrent() {
+    if (!CAST_APP_ID) {
+      toast('Chromecast necesita registrar la app en Google Cast y poner su ID en el código.', 5200);
+      return;
+    }
+    if (!state.current || !playback.lastUrl) { toast('Reproduce algo antes de enviarlo.', 3200); return; }
+    var ok = await loadCastSdk();
+    if (!ok) { toast('Este navegador no puede enviar a Chromecast.', 3600); return; }
+    var cast = window.cast, chromeCast = window.chrome && window.chrome.cast;
+    try {
+      // autoJoin: si ya hay un televisor con sesión abierta, se une en vez de
+      // pedir elegir de nuevo.
+      cast.framework.CastContext.getInstance().setOptions({
+        receiverApplicationId: CAST_APP_ID,
+        autoJoinPolicy: cast.framework.AutoJoinPolicy.ORIGIN_SCOPED,
+        autoJoinPolicy: chromeCast.AutoJoinPolicy.ORIGIN_SCOPED
+      });
+      var ctx = cast.framework.CastContext.getInstance();
+      await ctx.requestSession();
+      var session = ctx.getCurrentSession();
+      var media = new chromeCast.media.MediaInfo(playback.lastUrl, castMime(playback.lastUrl, state.current.kind));
+      media.streamType = chromeCast.media.StreamType.LIVE;
+      media.metadata = new chromeCast.media.GenericMediaMetadata();
+      media.metadata.title = state.current.name;
+      if (state.current.logo) { media.metadata.images = [{ url: state.current.logo }]; }
+      var request = new chromeCast.media.LoadRequest(media);
+      await session.loadMedia(request);
+      // El televisor ya está sonando: se para el audio del móvil o se oye doble.
+      [dom.audio, dom.video].forEach(function (m) { try { m.pause(); } catch (e) { /* noop */ } });
+      toast('Enviado a Chromecast: ' + state.current.name, 3600);
+    } catch (e) {
+      toast('No se pudo conectar con el Chromecast.', 3600);
+    }
+  }
+
+  if (dom.airplayBtn) {
+    // Solo en Apple: en Chrome o Android el botón sobra.
+    var isApple = /Mac|iPad|iPhone|iPod/.test(navigator.userAgent) || airplaySupported();
+    dom.airplayBtn.hidden = !isApple;
+    dom.airplayBtn.addEventListener('click', function () { closeTools(); airplayCurrent(); });
+  }
+  if (dom.castBtn) {
+    dom.castBtn.hidden = false;   // visible: si falta el ID, el toque lo explica
+    dom.castBtn.addEventListener('click', function () { closeTools(); castCurrent(); });
+  }
+
+  /* ---------- F15 · Despertador ---------- */
+  var ALARM_KEY = 'dial.alarm.v1';
+  var alarmTimer = null;
+
+  function readAlarm() {
+    try { return JSON.parse(localStorage.getItem(ALARM_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function writeAlarm(v) {
+    try {
+      if (v) { localStorage.setItem(ALARM_KEY, JSON.stringify(v)); }
+      else { localStorage.removeItem(ALARM_KEY); }
+    } catch (e) { /* bloqueado */ }
+  }
+  function alarmNote() {
+    if (!dom.alarmNote) { return; }
+    var a = readAlarm();
+    if (!a) { dom.alarmNote.textContent = 'Sin programar.'; return; }
+    var when = new Date(a.at);
+    dom.alarmNote.textContent = 'Programado para ' + when.toLocaleString('es-ES', {
+      weekday: 'short', hour: '2-digit', minute: '2-digit'
+    }) + '.';
+  }
+  function armAlarmAt(at, item) {
+    if (alarmTimer) { clearTimeout(alarmTimer); alarmTimer = null; }
+    var ms = at - Date.now();
+    if (ms <= 0 || ms > 86400000) { return; }
+    alarmTimer = setTimeout(function () {
+      alarmTimer = null;
+      writeAlarm(null);
+      if (item) { play(item); }
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('Radio&Tv', { body: (item ? item.name : 'Tu emisora') + ' — despertador', tag: 'dial-alarm' });
+        }
+      } catch (e) { /* noop */ }
+      toast('Despertador: ' + (item ? item.name : 'emisora'), 5000);
+    }, ms);
+  }
+  function restoreAlarm() {
+    var a = readAlarm();
+    if (!a || !a.at) { return; }
+    if (a.at <= Date.now()) { writeAlarm(null); return; }
+    var item = null;
+    if (a.id && state.current && state.current.id === a.id) { item = state.current; }
+    else if (a.item) { item = a.item; }
+    armAlarmAt(a.at, item);
+  }
+
+  function openAlarm() {
+    if (!dom.alarm) { return; }
+    var a = readAlarm();
+    if (a && a.at) {
+      var d = new Date(a.at);
+      dom.alarmTime.value = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    } else if (!dom.alarmTime.value) {
+      var soon = new Date(Date.now() + 10 * 60000);
+      dom.alarmTime.value = ('0' + soon.getHours()).slice(-2) + ':' + ('0' + soon.getMinutes()).slice(-2);
+    }
+    alarmNote();
+    dom.alarm.hidden = false;
+    if ('Notification' in window && Notification.permission === 'default') {
+      try { Notification.requestPermission(); } catch (e) { /* noop */ }
+    }
+  }
+  function closeAlarm() { if (dom.alarm) { dom.alarm.hidden = true; } }
+  function setAlarmFromUI() {
+    var v = dom.alarmTime.value;
+    if (!/^\d{2}:\d{2}$/.test(v)) { dom.alarmNote.textContent = 'Elige una hora.'; return; }
+    var parts = v.split(':');
+    var at = new Date();
+    at.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
+    if (at.getTime() <= Date.now()) { at.setDate(at.getDate() + 1); }   // si ya pasó, mañana
+    var item = state.current ? { id: state.current.id, name: state.current.name, url: state.current.url, kind: state.current.kind } : null;
+    writeAlarm({ at: at.getTime(), id: item && item.id, item: item });
+    armAlarmAt(at.getTime(), item);
+    alarmNote();
+    toast('Despertador a las ' + v + '.', 3200);
+  }
+
+  if (dom.alarmBtn) {
+    dom.alarmBtn.addEventListener('click', function () { closeTools(); openAlarm(); });
+  }
+  if (dom.alarmSet) { dom.alarmSet.addEventListener('click', setAlarmFromUI); }
+  if (dom.alarmCancel) {
+    dom.alarmCancel.addEventListener('click', function () {
+      writeAlarm(null);
+      if (alarmTimer) { clearTimeout(alarmTimer); alarmTimer = null; }
+      alarmNote();
+      toast('Despertador quitado.', 2600);
+    });
+  }
+  if (dom.alarmClose) { dom.alarmClose.addEventListener('click', closeAlarm); }
+  if (dom.alarm) {
+    dom.alarm.addEventListener('click', function (ev) { if (ev.target === dom.alarm) { closeAlarm(); } });
+  }
+
+  /* ---------- "En España": el país detectado como filtro ---------- */
+  function syncNearChip() {
+    if (!dom.nearChip) { return; }
+    var c = detectCountry();
+    var on = !!c && dom.countryRadio && dom.countryRadio.value === c;
+    dom.nearChip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    dom.nearChip.classList.toggle('is-active', on);
+    dom.nearChip.hidden = !c;
+    if (c) { dom.nearChip.textContent = 'En ' + regionName(c); }
+  }
+
+  /* ---------- iOS: que el audio siga al bloquear la pantalla ----------
+     En iOS, el audio de un <audio> sigue sonando con la pantalla bloqueada si
+     la sesión es de tipo "playback". Sin esto, Safari lo corta al bloquear.
+     Se pone dentro del gesto del usuario (al pulsar reproducir). */
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function setIOSAudioSession() {
+    if (!('audioSession' in navigator)) { return; }
+    try {
+      navigator.audioSession.type = 'playback';
+      state.audioSession = 'playback';
+    } catch (e) { /* versión antigua: se queda en el valor por defecto */ }
+  }
+
+  /* En iOS el audio enrutado por Web Audio se corta al bloquear. Entre
+     ecualizar y seguir sonando, manda seguir sonando: en iOS el ecualizador
+     no enruta y se avisa en el panel. */
+  function eqBlockedByIOS() {
+    return isIOS();
+  }
+
+  function eqDefaultOn() {
+    // Por defecto activado (salvo en iOS, donde rompería el audio en segundo plano).
+    return !eqBlockedByIOS();
   }
 
   /* ---------- N8 · Siguiente de la lista visible ---------- */
@@ -4903,27 +5429,39 @@ Object.keys(usedCats).sort(function (a, b) {
   }
 
   /* ---------- F12 · Probar conexión desde la tarjeta ---------- */
+  // Icono de la sonda: rayo con ondas (sin probar), check (responde) y aspa
+  // (no responde). Solo cambia el dibujo: nada de palabras en la tarjeta.
+  function probeIcon(state) {
+    var head = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    if (state === 'ok') { return head + '<path d="M4 12.5l5 5L20 6.5"/></svg>'; }
+    if (state === 'bad') { return head + '<path d="M6 6l12 12M18 6L6 18"/></svg>'; }
+    if (state === 'wait') { return head + '<circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg>'; }
+    // Señal: arcos de cobertura con el punto de la antena. Se lee como "¿llega?".
+    return head + '<path d="M5 18v-3"/><path d="M9.5 18v-6"/><path d="M14 18V9"/><path d="M18.5 18V6"/></svg>';
+  }
+
   function probeFromCard(btn, item) {
     if (!item || !item.url) { toast('Esta emisora no tiene enlace.'); return; }
-    // Solo se cambia la etiqueta, no todo el botón: así no se pierde el icono
-    // que se ve en móvil cuando el texto está oculto.
-    var label = btn.querySelector('.probe-label');
-    var setLabel = function (t) {
-      if (label) { label.textContent = t; } else { btn.textContent = t; }
-    };
     btn.disabled = true;
-    setLabel('Probando…');
     btn.classList.remove('is-ok', 'is-bad');
+    btn.classList.add('is-busy');
+    btn.innerHTML = probeIcon('wait');
     probeReachable(item.url).then(function (ok) {
       btn.disabled = false;
-      setLabel(ok ? 'Responde' : 'Sin respuesta');
+      btn.classList.remove('is-busy');
+      btn.innerHTML = probeIcon(ok ? 'ok' : 'bad');
       btn.classList.toggle('is-ok', !!ok);
       btn.classList.toggle('is-bad', !ok);
+      btn.setAttribute('aria-label', (ok ? 'Responde: ' : 'No responde: ') + item.name);
+      btn.title = ok ? 'Responde' : 'No responde ahora mismo';
       toast(ok ? item.name + ': el enlace responde.' : item.name + ': no responde ahora mismo.', 2600);
     }, function () {
       btn.disabled = false;
-      setLabel('Sin respuesta');
+      btn.classList.remove('is-busy');
+      btn.innerHTML = probeIcon('bad');
       btn.classList.add('is-bad');
+      btn.title = 'No responde ahora mismo';
     });
   }
 
@@ -5077,11 +5615,9 @@ Object.keys(usedCats).sort(function (a, b) {
     probeBtn.className = 'btn probe';
     // Icono + texto: en dos columnas solo cabe el icono, así que la etiqueta
     // va en un span que se oculta en móvil.
-    probeBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<path d="M4 12a8 8 0 0 1 16 0"/><path d="M7.5 15.5a5 5 0 0 1 9 0"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/>' +
-      '</svg><span class="probe-label">Probar</span>';
-    probeBtn.setAttribute('aria-label', 'Probar la conexión de ' + item.name);
+    probeBtn.innerHTML = probeIcon('idle');
+    probeBtn.setAttribute('aria-label', 'Comprobar si responde ' + item.name);
+    probeBtn.title = 'Comprobar conexión';
     probeBtn.addEventListener('click', function () { probeFromCard(probeBtn, item); });
 
     actions.append(playBtn, favBtn, probeBtn);
@@ -5492,7 +6028,8 @@ Object.keys(usedCats).sort(function (a, b) {
     }
     // Si el vídeo de TV estaba ampliado, se recoge para que el aviso no ocupe
     // media pantalla; el botón ▴ lo vuelve a ampliar al reintentar.
-    if (state.current && state.current.kind === 'tv' && state.bigVideo) {
+    if (state.current && state.current.kind === 'tv') {
+      // Cada emisora arranca con el vídeo pequeño; se amplía a mano.
       state.bigVideo = false;
       applyLayout();
     }
@@ -5519,12 +6056,17 @@ Object.keys(usedCats).sort(function (a, b) {
   // reducido con el botón ▾/▴); en radio vuelve a la barra normal.
   function applyLayout() {
     var isTv = !!state.current && state.current.kind === 'tv' && !state.current.unplayable;
-    dom.player.classList.toggle('tv-big', isTv && state.bigVideo);
-    dom.sizeBtn.hidden = !isTv;
+    // En el móvil el vídeo va siempre grande: en la carátula de 56 px no se ve.
+    var big = isTv && state.bigVideo;
+    dom.player.classList.toggle('tv-big', big);
+    dom.sizeBtn.hidden = !isTv;   // en móvil también se amplía a mano
+    dom.sizeBtn.setAttribute('aria-expanded', big ? 'true' : 'false');
     var label = state.bigVideo ? 'Reducir vídeo' : 'Ampliar vídeo';
     dom.sizeBtn.setAttribute('aria-label', label);
     dom.sizeBtn.title = label;
-    dom.sizeBtn.textContent = state.bigVideo ? '▾' : '▴';
+    dom.sizeBtn.innerHTML = state.bigVideo
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v6H3M15 21v-6h6"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V3h6M21 15v6h-6"/></svg>';
     syncPlayerHeight();
   }
 
@@ -5880,7 +6422,8 @@ Object.keys(usedCats).sort(function (a, b) {
     // apagado se quita, para no romper emisoras que no permiten CORS.
     var sameOrigin = false;
     try { sameOrigin = new URL(url, location.href).origin === location.origin; } catch (e) { sameOrigin = false; }
-    if (eq.enabled && !sameOrigin && !isHls(url)) {
+    var known = sameOrigin ? null : corsKnown(url);
+    if ((eq.enabled || known === true) && !sameOrigin && !isHls(url)) {
       media.crossOrigin = 'anonymous';
     } else {
       media.removeAttribute('crossorigin');
@@ -5948,6 +6491,10 @@ Object.keys(usedCats).sort(function (a, b) {
       if (item.logo && /^https?:\/\//i.test(item.logo) && !blockedByMixedContent(item.logo)) {
         art.push({ src: item.logo, sizes: '512x512', type: 'image/png' });
       }
+      // Sin logo, el icono del sitio: la pantalla de bloqueo se ve mejor que vacía.
+      if (!art.length) {
+        art.push({ src: 'assets/icono-512.png', sizes: '512x512', type: 'image/png' });
+      }
       navigator.mediaSession.metadata = new window.MediaMetadata({
         title: item.name || 'Radio&Tv',
         artist: item.meta || (item.kind === 'tv' ? 'TV en abierto' : 'Radio en directo'),
@@ -5957,6 +6504,7 @@ Object.keys(usedCats).sort(function (a, b) {
       navigator.mediaSession.setActionHandler('play', function () { dom.toggleBtn.click(); });
       navigator.mediaSession.setActionHandler('pause', function () { dom.toggleBtn.click(); });
       navigator.mediaSession.setActionHandler('stop', function () { stopPlayback(); });
+      try { navigator.mediaSession.playbackState = 'playing'; } catch (e) { /* noop */ }
     } catch (e) { /* Safari antiguo o sin permiso */ }
   }
 
@@ -6008,7 +6556,7 @@ Object.keys(usedCats).sort(function (a, b) {
   var eq = {
     ctx: null, source: null, media: null, filters: [], limiter: null, makeup: null, master: null,
     analyser: null,
-    byMedia: new Map(), corsAt: new Map(), sources: [], enabled: false,
+    byMedia: new Map(), corsAt: new Map(), sources: [], enabled: true,
     preset: 'flat', gains: [0, 0, 0, 0, 0, 0], limitCfg: null, makeupGain: 1,
     localFound: false, returnFocus: null, switching: false, switched: false,
     monitor: null, buf: null, silentSince: 0, warned: false
@@ -6054,7 +6602,10 @@ Object.keys(usedCats).sort(function (a, b) {
     var media = activeMedia();
     var warn = false;
     var text;
-    if (activeIsYouTube()) {
+    if (eqBlockedByIOS()) {
+      warn = true;
+      text = 'En iPhone el ecualizador no se aplica: el audio va directo para que siga sonando con la pantalla bloqueada.';
+    } else if (activeIsYouTube()) {
       // El audio del iframe es de otro origen: Web Audio no puede tocarlo.
       warn = true;
       text = 'YouTube va en un vídeo incrustado: su audio no se puede ecualizar aquí. Usa los controles del vídeo.';
@@ -6202,7 +6753,35 @@ Object.keys(usedCats).sort(function (a, b) {
       }
     } catch (e) { found = false; }
     eq.localFound = found;
+    if (!found) {
+      // Primera visita: activado, salvo iOS (donde rompería el audio al bloquear).
+      eq.enabled = eqDefaultOn();
+      saveEqPrefs();
+    }
     return found;
+  }
+
+  /* Lista de hosts con CORS, generada cada semana por una tarea de GitHub
+     (cors.json en el mismo repo). Permite saberlo sin abrir cada emisora. */
+  async function loadCorsFeed() {
+    try {
+      var res = await fetch('cors.json', { cache: 'no-cache' });
+      if (!res.ok) { return 0; }
+      var data = await res.json();
+      var hosts = data && data.hosts ? data.hosts : data;
+      var m = {};
+      Object.keys(hosts || {}).forEach(function (h) {
+        var v = hosts[h];
+        var ok = (v && typeof v === 'object') ? !!v.ok : !!v;
+        m[h] = { ok: ok, t: (v && v.t) || Date.now(), fromFeed: true };
+      });
+      // Lo aprendido en el navegador manda sobre la lista descargada.
+      var local = {};
+      try { local = JSON.parse(localStorage.getItem(CORS_KEY) || '{}') || {}; } catch (e) { local = {}; }
+      Object.keys(local).forEach(function (h) { m[h] = local[h]; });
+      try { localStorage.setItem(CORS_KEY, JSON.stringify(m)); } catch (e) { /* bloqueado */ }
+      return Object.keys(m).length;
+    } catch (e) { return 0; }
   }
 
   function saveEqPrefs() {
@@ -6477,6 +7056,15 @@ Object.keys(usedCats).sort(function (a, b) {
   }
 
   function applyEq() {
+    if (eqBlockedByIOS()) {
+      // No se enruta por Web Audio: es lo que mata el audio al bloquear iOS.
+      var m0 = activeMedia();
+      if (m0) { routeBypass(m0); }
+      stopEqMonitor();
+      updateEqButton();
+      updateEqNote();
+      return;
+    }
     if (activeIsYouTube()) {
       updateEqButton();
       updateEqNote();
@@ -6654,6 +7242,8 @@ Object.keys(usedCats).sort(function (a, b) {
 
   async function play(item) {
     if (!item || (!item.url && !item.unplayable)) { return; }
+    // Dentro del gesto del usuario: habilita el audio en segundo plano en iOS.
+    setIOSAudioSession();
     // Si el servidor regeneró el enlace de esta emisora, se usa ese primero.
     var fresh = linkStateFor(item.url);
     if (fresh && fresh.r && fresh.r !== item.url) {
@@ -6770,6 +7360,30 @@ Object.keys(usedCats).sort(function (a, b) {
     media.addEventListener('loadedmetadata', function () { updateQualityFromMedia(media); });
     media.addEventListener('playing', function () {
       updateQualityFromMedia(media);
+      if (rec.pending && (media.crossOrigin === 'anonymous')) {
+        rec.pending = false;
+        startRecording();
+      }
+      // Aprender CORS: solo si no se sabe ya y la fuente es de otro dominio.
+      try {
+        var cur = media.currentSrc || media.src || '';
+        var cross = cur && new URL(cur, location.href).origin !== location.origin;
+        if (cross && corsKnown(cur) === null && !isHls(cur)) {
+          probeCors(cur).then(function (ok) {
+            corsRemember(cur, ok);
+            if (ok && eq.enabled && media.crossOrigin !== 'anonymous') { play(state.current); }
+            if (!ok && eq.enabled) {
+              // Sin CORS el ecualizador no puede trabajar: se apaga solo.
+              eq.enabled = false;
+              if (dom.eqEnabled) { dom.eqEnabled.checked = false; }
+              saveEqPrefs();
+              updateEqButton();
+              updateEqNote();
+              toast('Esta emisora no permite ecualizar: ecualizador desactivado.', 3000);
+            }
+          });
+        }
+      } catch (e) { /* noop */ }
       if (!state.current || activeMedia() !== media) { return; }
       clearWatchdog();
       hidePlaybackError();
@@ -7027,6 +7641,10 @@ Object.keys(usedCats).sort(function (a, b) {
       btn.classList.toggle('is-active', on);
     });
     paintCollections();
+    // En Favoritos la fila Todo/Popular/Tendencias no ordena nada útil.
+    if (dom.sortTabs) { dom.sortTabs.hidden = tab === 'fav'; }
+    if (dom.viewToggle) { dom.viewToggle.hidden = false; }
+    syncNearChip();
     if (dom.favFloat) {
       dom.favFloat.setAttribute('aria-pressed', tab === 'fav' ? 'true' : 'false');
       dom.favFloat.classList.toggle('is-active', tab === 'fav');
@@ -7154,6 +7772,7 @@ Object.keys(usedCats).sort(function (a, b) {
   }
 
   function onFilterChange() {
+    syncNearChip();
     updateChips();
     if (state.tab === 'radio') { searchRadio(true); }
     else if (state.tab === 'tv' && state.tv.loaded) { filterTv(); }
@@ -7184,6 +7803,17 @@ Object.keys(usedCats).sort(function (a, b) {
     dom.countryTv, dom.langTv, dom.categoryTv].forEach(function (s) {
     s.addEventListener('change', onFilterChange);
   });
+  // "En España" no ordena: filtra por el país detectado. Si ya está puesto, lo quita.
+  if (dom.nearChip) {
+    dom.nearChip.addEventListener('click', function () {
+      var c = detectCountry();
+      if (!c) { toast('No se pudo detectar tu país.'); return; }
+      var on = dom.countryRadio.value === c;
+      dom.countryRadio.value = on ? '' : c;
+      syncNearChip();
+      if (state.tab === 'radio') { searchRadio(true); } else { setTab('radio'); }
+    });
+  }
 
   /* ---------------- Hoja de filtros (móvil) ---------------- */
   function isDesktop() {
@@ -7725,17 +8355,15 @@ Object.keys(usedCats).sort(function (a, b) {
 
   if (dom.sortTabs) {
     try { state.sort = localStorage.getItem(SORT_KEY) || 'all'; } catch (e) { state.sort = 'all'; }
-    if (['all', 'trending', 'popular', 'near'].indexOf(state.sort) === -1) { state.sort = 'all'; }
+    // 'Cerca' pasó a ser el filtro 'En España': ya no es un orden.
+    if (['all', 'trending', 'popular'].indexOf(state.sort) === -1) { state.sort = 'all'; }
     paintSortTabs();
     Array.prototype.forEach.call(dom.sortTabs.querySelectorAll('.sort-tab'), function (btn) {
       btn.addEventListener('click', function () {
         state.sort = btn.getAttribute('data-sort') || 'all';
         paintSortTabs();
         applySort();
-        if (state.sort === 'near') {
-          var c = nearCountry();
-          toast(c ? 'Cerca de: ' + regionName(c) : 'No se pudo detectar tu país: orden alfabético.');
-        }
+        if (state.sort === 'all') { toast('Orden alfabético.'); }
       });
     });
   }
@@ -7744,6 +8372,7 @@ Object.keys(usedCats).sort(function (a, b) {
   watchNetwork();
 
   loadEqPrefs();
+  loadCorsFeed();
   buildEqUI();
   [dom.eqBtn, dom.eqFloat].forEach(function (btn) {
     if (!btn) { return; }
@@ -7763,6 +8392,21 @@ Object.keys(usedCats).sort(function (a, b) {
   if (dom.eqEnabled) {
     dom.eqEnabled.addEventListener('change', function () {
       eq.enabled = dom.eqEnabled.checked;
+      if (eq.enabled && state.current) {
+        var media = activeMedia();
+        var cur = media && (media.currentSrc || media.src) || '';
+        var cross = false;
+        try { cross = cur && new URL(cur, location.href).origin !== location.origin; } catch (e) { cross = false; }
+        if (cross && !isHls(cur) && media.crossOrigin !== 'anonymous') {
+          // Sin crossOrigin el grafo recibe silencio: se prueba y se recarga.
+          probeCors(cur).then(function (ok) {
+            corsRemember(cur, ok);
+            if (ok) { play(state.current); }
+            else { toast('Esta emisora no permite el ecualizador.', 3600); updateEqNote(); }
+          });
+          return;
+        }
+      }
       applyEq();
       saveEqPrefs();
     });
@@ -7796,6 +8440,7 @@ Object.keys(usedCats).sort(function (a, b) {
   syncPlayerHeight();
   restoreSidebar();
   setTab('radio');
+  restoreAlarm();   // F15: si había un despertador programado, vuelve a armarlo
 
   // N4: la vista (tarjetas o lista) se recuerda entre visitas.
   try { applyView(localStorage.getItem(VIEW_KEY) || 'cards'); } catch (e) { applyView('cards'); }
