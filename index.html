@@ -2407,6 +2407,8 @@ document.addEventListener('DOMContentLoaded', function () {
     quality: '',           // N9: resolución/bitrate reales
     queue: [],             // N8: lista visible en el momento de reproducir
     audioSession: '',      // iOS: 'playback' para que el audio siga al bloquear
+    userPaused: false,     // el usuario pulsó pausa (no reanudar solo)
+    interrupted: false,    // el sistema pausó al bloquear: reintentar
     favoritesMem: [],       // respaldo en memoria si localStorage está bloqueado
     userStateAsked: false,
     tvDb: null
@@ -4708,6 +4710,13 @@ Object.keys(usedCats).sort(function (a, b) {
     if (isYouTube(state.current) || activeIsYouTube()) {
       toast('El audio de YouTube no se puede analizar aquí.'); return;
     }
+    // En iOS el visualizador obliga a pasar por Web Audio, que es justo lo que
+    // corta el audio al bloquear. Se explica en vez de romper la reproducción.
+    if (eqBlockedByIOS()) {
+      if (dom.vizToggle) { dom.vizToggle.checked = false; }
+      toast('En iPhone el visualizador apagaría la radio al bloquear la pantalla: no se activa.', 5200);
+      return;
+    }
     // Analizar el audio obliga a pasar por Web Audio, y eso exige CORS.
     if (!eqSourceSafe(media)) {
       toast('Esta emisora no permite analizar su audio (sin CORS).');
@@ -4772,6 +4781,8 @@ Object.keys(usedCats).sort(function (a, b) {
     if (!media) { return; }
     if (!media.currentSrc && !media.src) { play(state.current); return; }
     if (media.paused) {
+      state.userPaused = false;
+      state.interrupted = false;
       var p = media.play();
       if (p && p.catch) { p.catch(function () { showPlaybackError('network', 'No se pudo reanudar.'); }); }
     } else {
@@ -4804,6 +4815,20 @@ Object.keys(usedCats).sort(function (a, b) {
       return;
     }
     keepAwake(!!state.current);
+    // Si el sistema pausó al bloquear (o al cambiar de app) y no fue el
+    // usuario, se reanuda al volver. Sin esto, la radio queda parada en
+    // silencio esperando un toque.
+    if (state.interrupted && !state.userPaused && state.current) {
+      state.interrupted = false;
+      setIOSAudioSession();
+      var m = activeMedia();
+      if (m && m.paused && m.currentSrc) {
+        try {
+          var pr = m.play();
+          if (pr && typeof pr.catch === 'function') { pr.catch(function () { /* sigue en pausa */ }); }
+        } catch (e) { /* noop */ }
+      }
+    }
     if (eq.ctx && eq.ctx.state === 'suspended') {
       try { eq.ctx.resume(); } catch (e) { /* noop */ }
     }
@@ -5024,6 +5049,13 @@ Object.keys(usedCats).sort(function (a, b) {
       var stream = null;
       if (typeof media.captureStream === 'function') { stream = media.captureStream(); }
       else if (typeof media.mozCaptureStream === 'function') { stream = media.mozCaptureStream(); }
+      if (!stream && eqBlockedByIOS()) {
+        toast('En iPhone no se puede grabar sin cortar la radio al bloquear: usa el botón de grabar del sistema.', 5600);
+        rec.recording = false;
+        closeTools();
+        updateRecordBtn();
+        return;
+      }
       if (!stream) {
         var Ctx = window.AudioContext || window.webkitAudioContext;
         if (!eq.ctx) { eq.ctx = new Ctx(); }
@@ -6502,7 +6534,10 @@ Object.keys(usedCats).sort(function (a, b) {
         artwork: art
       });
       navigator.mediaSession.setActionHandler('play', function () { dom.toggleBtn.click(); });
-      navigator.mediaSession.setActionHandler('pause', function () { dom.toggleBtn.click(); });
+      navigator.mediaSession.setActionHandler('pause', function () {
+        state.userPaused = true;
+        dom.toggleBtn.click();
+      });
       navigator.mediaSession.setActionHandler('stop', function () { stopPlayback(); });
       try { navigator.mediaSession.playbackState = 'playing'; } catch (e) { /* noop */ }
     } catch (e) { /* Safari antiguo o sin permiso */ }
@@ -6753,6 +6788,8 @@ Object.keys(usedCats).sort(function (a, b) {
       }
     } catch (e) { found = false; }
     eq.localFound = found;
+    // iOS: nunca activado, ni con una preferencia guardada de antes.
+    if (eqBlockedByIOS()) { eq.enabled = false; }
     if (!found) {
       // Primera visita: activado, salvo iOS (donde rompería el audio al bloquear).
       eq.enabled = eqDefaultOn();
@@ -6818,6 +6855,10 @@ Object.keys(usedCats).sort(function (a, b) {
   }
 
   function ensureEqGraph(media) {
+    // En iOS, en cuanto el audio pasa por Web Audio, Safari lo corta al
+    // bloquear la pantalla. Esta es la puerta única: si se cierra aquí, ni el
+    // ecualizador, ni el visualizador, ni la grabación pueden romperlo.
+    if (eqBlockedByIOS()) { return false; }
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) { return false; }
     if (!eq.ctx) {
@@ -7058,6 +7099,10 @@ Object.keys(usedCats).sort(function (a, b) {
   function applyEq() {
     if (eqBlockedByIOS()) {
       // No se enruta por Web Audio: es lo que mata el audio al bloquear iOS.
+      // Se apaga también el estado y el interruptor, para que nadie crea que
+      // está ecualizando cuando en realidad va directo.
+      eq.enabled = false;
+      if (dom.eqEnabled) { dom.eqEnabled.checked = false; }
       var m0 = activeMedia();
       if (m0) { routeBypass(m0); }
       stopEqMonitor();
@@ -7358,7 +7403,13 @@ Object.keys(usedCats).sort(function (a, b) {
     // Con ABR la resolución cambia a mitad de emisión: se refresca con resize.
     media.addEventListener('resize', function () { updateQualityFromMedia(media); });
     media.addEventListener('loadedmetadata', function () { updateQualityFromMedia(media); });
+    media.addEventListener('pause', function () {
+      if (media.ended) { return; }
+      // Pausa que no ha pedido el usuario (bloqueo, llamada, cambio de app).
+      if (!state.userPaused) { state.interrupted = true; }
+    });
     media.addEventListener('playing', function () {
+      state.interrupted = false;
       updateQualityFromMedia(media);
       if (rec.pending && (media.crossOrigin === 'anonymous')) {
         rec.pending = false;
@@ -8087,6 +8138,7 @@ Object.keys(usedCats).sort(function (a, b) {
         p.catch(function () { showPlaybackError('network', 'No se pudo reanudar la reproducción.'); });
       }
     } else {
+      state.userPaused = true;
       media.pause();
     }
   });
@@ -8371,6 +8423,12 @@ Object.keys(usedCats).sort(function (a, b) {
   paintHistoryCount();
   watchNetwork();
 
+  // Tipo de sesión de audio de iOS desde el principio: 'playback' es lo que
+  // permite que siga sonando con la pantalla bloqueada.
+  setIOSAudioSession();
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { setIOSAudioSession(); }
+  });
   loadEqPrefs();
   loadCorsFeed();
   buildEqUI();
