@@ -11,6 +11,8 @@ Se publica con GitHub Pages en https://jorgerray.github.io/radio-tv/
 |---|---|
 | `index.html` | **La web entera.** Lleva el CSS y el JavaScript incrustados, y la lista de canales propios en `window.TV_RADIO`. Es lo que se sirve. |
 | `manifest.json` | Manifiesto de la app instalable: nombre, colores e iconos de 192 y 512 px. |
+| `favicon.ico` | Icono clásico 16/32/48, en la raíz del sitio, para Safari y navegadores antiguos. |
+| `apple-touch-icon.png` | El mismo icono de iOS, en la raíz del sitio. |
 | `assets/favicon-32.png` · `assets/favicon-64.png` | Iconos de la pestaña y de los marcadores. |
 | `assets/apple-touch-icon-180.png` | Icono al "Añadir a pantalla de inicio" en iPhone/iPad. |
 | `assets/icono-192.png` · `assets/icono-512.png` | Iconos del manifiesto. |

@@ -23,10 +23,12 @@
 <meta name="twitter:title" content="Radio&Tv · Radio y TV en abierto">
 <meta name="twitter:description" content="Directorio de emisoras de radio y canales de TV en abierto de todo el mundo.">
 <meta name="twitter:image" content="https://jorgerray.github.io/radio-tv/assets/og.png">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
-<link rel="manifest" href="manifest.json">
+<link rel="shortcut icon" href="favicon.ico?v=20261217">
+<link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico?v=20261217">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261217">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png?v=20261217">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261217">
+<link rel="manifest" href="manifest.json?v=20261217">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Radio&Tv">
 <meta name="application-name" content="Radio&Tv">
@@ -7288,11 +7290,6 @@ Object.keys(usedCats).sort(function (a, b) {
     if (!item || (!item.url && !item.unplayable)) { return; }
     // Dentro del gesto del usuario: habilita el audio en segundo plano en iOS.
     setIOSAudioSession();
-    // Si el servidor regeneró el enlace de esta emisora, se usa ese primero.
-    var fresh = linkStateFor(item.url);
-    if (fresh && fresh.r && fresh.r !== item.url) {
-      item = Object.assign({}, item, { url: fresh.r });
-    }
     var token = ++playback.token;
     playback.active = false;
     playback.hlsMode = '';
